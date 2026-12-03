@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Click Canvas</title>
+    <style type="text/css">
+      canvas {
+        border: 2px solid black;
+      }
+    </style>
+    <script type="text/javascript">
+      var cxg;
+      var dw, dh; // 格子1個分の幅と高さ
+      var n = 10; // 格子の分割数
+      var cell = Array(); // セルの状態を示す配列
+
+      function dStart() {
+        var cx = document.getElementById("cv");
+        cx.addEventListener("click", mClick, false);
+        dw = 400 / n;
+        dh = 400 / n;
+        if (cx.getContext) {
+          cxg = cx.getContext("2d");
+          dClear();
+        }
+      }
+
+      function mClick(e) {
+        var rect = e.target.getBoundingClientRect();
+        var x = e.clientX - rect.left; // マウスでクリックしたx座標を取得
+        var y = e.clientY - rect.top; // マウスでクリックしたy座標を取得
+        var sx = Math.floor(x / dw); // クリックしたセルの位置へ変換
+        var sy = Math.floor(y / dh);
+        if (sx >= 0 && sx < n && sy >= 0 && sy < n) {
+          cell[sx + n * sy] = 1 - cell[sx + n * sy]; // クリックしたセルの値を反転
+          drawCell();
+        }
+      }
+
+      function dClear() {
+        // 配列 cell の要素を全て 0 にする
+        for (var i = 0; i < n * n; i++) {
+          cell[i] = 0;
+        }
+        document.frm.title1.value = ""; // テキストボックスも空に
+        drawCell();
+      }
+
+      function drawCell() {
+        cxg.fillStyle = "rgb(255,255,255)";
+        cxg.fillRect(0, 0, 400, 400);
+        cxg.strokeStyle = "rgb(0,0,0)";
+
+        // 縦線
+        for (var i = 0; i < n; i++) {
+          cxg.beginPath();
+          cxg.moveTo(dw * i, 0);
+          cxg.lineTo(dw * i, 400);
+          cxg.stroke();
+        }
+
+        // 横線
+        for (var j = 0; j < n; j++) {
+          cxg.beginPath();
+          cxg.moveTo(0, dh * j);
+          cxg.lineTo(400, dh * j);
+          cxg.stroke();
+        }
+
+        // 配列 cell の要素で黒で塗りつぶすかどうか決める
+        cxg.fillStyle = "rgb(0,0,0)";
+        for (var row = 0; row < n; row++) {
+          for (var col = 0; col < n; col++) {
+            if (cell[col + n * row] == 1) {
+              cxg.fillRect(col * dw + 2, row * dh + 2, dw - 4, dh - 4);
+            }
+          }
+        }
+      }
+
+      async function dSend() {
+        var param =
+          "title=" + encodeURIComponent(document.frm.title1.value) + "&";
+        param += "cell=";
+        for (var i = 0; i < n * n; i++) {
+          param += cell[i];
+        }
+        // 送信する文字列を表示して確認
+        var info = document.getElementById("info");
+        info.textContent = param;
+
+        const res = await fetch("/drawSend", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded; charset=utf-8",
+          },
+          body: param,
+        });
+        const textData = await res.text();
+        let buttons = "";
+        let lines = textData.trim().split("\n");
+        for (let i = 0; i < lines.length; i++) {
+          if (!lines[i]) continue;
+          let sp = lines[i].split(",");
+          buttons += '<input type="button" value="' + sp[0] + '" ';
+          buttons += "onClick=\"setCell('" + sp[1] + "')\">\n";
+        }
+        info.innerHTML = buttons;
+      }
+
+      function setCell(g) {
+        for (var j = 0; j < n; j++) {
+          for (var i = 0; i < n; i++) {
+            cell[i + n * j] = Number(g.charAt(i + n * j)) || 0;
+          }
+        }
+        drawCell();
+      }
+    </script>
+  </head>
+  <body onLoad="dStart()">
+    <form name="frm">
+      <input type="text" name="title1" />
+      <input type="button" value="送信" onClick="dSend()" />
+      <input type="button" value="全消去" onClick="dClear()" />
+    </form>
+    <br />
+    <canvas id="cv" width="400" height="400"></canvas><br />
+    <div id="info"></div>
+  </body>
+</html>
