@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Document</title>
+  </head>
+
+  <body>
+    <!-- テキストボックスとボタンを用意 -->
+    <input type="text" id="text" />
+    <input type="button" id="send" value="送信" />
+
+    <hr />
+
+    <p>
+      <!-- コメント欄：いろんなメッセージを表示するところ -->
+    </p>
+
+    <div id="comment"></div>
+
+    <script type="text/javascript">
+      // id が comment のタグを指定（コメント欄）
+      var comment = document.getElementById("comment");
+
+      // サーバーと接続
+      var sock = new WebSocket("ws://localhost:3001/");
+
+      // サーバーと接続がうまくいったら、{ } を処理
+      sock.addEventListener("open", function (e) {
+        // コメント欄に表示
+        comment.textContent = "Socket Connection Success.";
+      });
+
+      // 「送信ボタン」を押すと、テキストボックスの内容をサーバーへ送信
+      document.getElementById("send").addEventListener("click", function (e) {
+        sock.send(document.getElementById("text").value);
+      });
+
+      // サーバーから受信したとき、その内容 e.data をコメント欄に表示
+      sock.addEventListener("message", function (e) {
+        comment.innerHTML += "<P>" + e.data + "</P>";
+      });
+    </script>
+  </body>
+</html>
